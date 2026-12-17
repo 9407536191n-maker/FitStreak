@@ -1,0 +1,6 @@
+{
+  "name": "FitStreak",
+  "description": "Student fitness and daily activity tracker for recording physical movement, tracking weekly active-minute goals, and building healthy daily streaks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
