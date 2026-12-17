@@ -1,6 +1,9 @@
 import {
   ActivityEntry,
   ActivityType,
+  BodyProfile,
+  DailyWellnessLog,
+  estimateCalories,
   FilterState,
   getActivityColor,
   IntensityLevel,
@@ -13,11 +16,13 @@ import {
   formatShortWeekday,
   getLastNDaysISO,
   getTodayISO,
+  parseLocalISO,
 } from './dateUtils';
 
 export interface ActivityBreakdownItem {
   activity: ActivityType;
   minutes: number;
+  calories: number;
   sessions: number;
   percentage: number;
   avgEnergy: number;
@@ -29,8 +34,10 @@ export interface DailyBreakdownItem {
   weekday: string;
   shortDate: string;
   minutes: number;
+  calories: number;
   sessions: number;
   isToday: boolean;
+  isPlannedRestDay: boolean;
 }
 
 export interface IntensityBreakdownItem {
@@ -50,8 +57,27 @@ export interface HeatmapDay {
   activities: string[];
 }
 
+export interface PersonalRecords {
+  longestSession: ActivityEntry | null;
+  highestEnergyDayMinutes: number;
+  bestWeekMinutes: number;
+  totalAllTimeMinutes: number;
+  totalAllTimeCalories: number;
+}
+
+export interface ChallengeItem {
+  id: string;
+  title: string;
+  description: string;
+  current: number;
+  target: number;
+  unit: string;
+  completed: boolean;
+}
+
 export interface WeeklyStats {
   totalMinutes: number;
+  totalCalories: number;
   prevWeekMinutes: number;
   minutesDelta: number;
   activeDays: number;
@@ -65,7 +91,6 @@ export interface WeeklyStats {
   rawPercent: number;
   goalMet: boolean;
   daysGoalMet: boolean;
-  projectedWeeklyTotal: number;
   dailyBreakdown: DailyBreakdownItem[];
   minutesByActivity7d: ActivityBreakdownItem[];
   minutesByActivityAll: ActivityBreakdownItem[];
@@ -106,15 +131,20 @@ export function sortEntriesNewestFirst(entries: ActivityEntry[]): ActivityEntry[
   });
 }
 
-function aggregateByActivity(entries: ActivityEntry[]): ActivityBreakdownItem[] {
-  const map = new Map<ActivityType, { minutes: number; sessions: number; energySum: number }>();
+function aggregateByActivity(entries: ActivityEntry[], weightKg: number): ActivityBreakdownItem[] {
+  const map = new Map<
+    ActivityType,
+    { minutes: number; calories: number; sessions: number; energySum: number }
+  >();
   let total = 0;
 
   for (const entry of entries) {
     total += entry.minutes;
-    const prev = map.get(entry.activity) ?? { minutes: 0, sessions: 0, energySum: 0 };
+    const kcal = estimateCalories(entry.activity, entry.minutes, entry.intensity ?? 'Moderate', weightKg);
+    const prev = map.get(entry.activity) ?? { minutes: 0, calories: 0, sessions: 0, energySum: 0 };
     map.set(entry.activity, {
       minutes: prev.minutes + entry.minutes,
+      calories: prev.calories + kcal,
       sessions: prev.sessions + 1,
       energySum: prev.energySum + entry.energy,
     });
@@ -124,6 +154,7 @@ function aggregateByActivity(entries: ActivityEntry[]): ActivityBreakdownItem[] 
     .map(([activity, stats]) => ({
       activity,
       minutes: stats.minutes,
+      calories: stats.calories,
       sessions: stats.sessions,
       percentage: total > 0 ? Math.round((stats.minutes / total) * 100) : 0,
       avgEnergy: Number((stats.energySum / stats.sessions).toFixed(1)),
@@ -160,6 +191,7 @@ function computeIntensityMix(entries: ActivityEntry[]): IntensityBreakdownItem[]
 export function computeWeeklyStats(
   entries: ActivityEntry[],
   goals: UserGoals,
+  profile: BodyProfile,
   todayISO: string = getTodayISO()
 ): WeeklyStats {
   const weekStartISO = addDaysISO(todayISO, -6);
@@ -174,6 +206,11 @@ export function computeWeeklyStats(
   );
 
   const totalMinutes = weekEntries.reduce((sum, item) => sum + item.minutes, 0);
+  const totalCalories = weekEntries.reduce(
+    (sum, item) =>
+      sum + estimateCalories(item.activity, item.minutes, item.intensity ?? 'Moderate', profile.weightKg),
+    0
+  );
   const prevWeekMinutes = prevWeekEntries.reduce((sum, item) => sum + item.minutes, 0);
   const minutesDelta = totalMinutes - prevWeekMinutes;
 
@@ -205,23 +242,32 @@ export function computeWeeklyStats(
   const remainingMinutes = Math.max(0, weeklyGoal - totalMinutes);
   const rawPercent = weeklyGoal > 0 ? Math.round((totalMinutes / weeklyGoal) * 100) : 0;
   const progressPercent = Math.min(100, rawPercent);
-  const projectedWeeklyTotal = Math.round((totalMinutes / 7) * 7);
 
+  const restSet = new Set(profile.restDays);
   const last7Dates = getLastNDaysISO(7, todayISO);
   const dailyBreakdown: DailyBreakdownItem[] = last7Dates.map((date) => {
     const dayEntries = weekEntries.filter((item) => item.date === date);
+    const parsed = parseLocalISO(date);
+    const weekdayIdx = parsed ? parsed.getDay() : -1;
     return {
       date,
       weekday: formatShortWeekday(date),
       shortDate: formatMonthDay(date),
       minutes: dayEntries.reduce((sum, item) => sum + item.minutes, 0),
+      calories: dayEntries.reduce(
+        (sum, item) =>
+          sum + estimateCalories(item.activity, item.minutes, item.intensity ?? 'Moderate', profile.weightKg),
+        0
+      ),
       sessions: dayEntries.length,
       isToday: date === todayISO,
+      isPlannedRestDay: restSet.has(weekdayIdx),
     };
   });
 
   return {
     totalMinutes,
+    totalCalories,
     prevWeekMinutes,
     minutesDelta,
     activeDays,
@@ -235,10 +281,9 @@ export function computeWeeklyStats(
     rawPercent,
     goalMet: totalMinutes >= weeklyGoal,
     daysGoalMet: activeDays >= goals.weeklyDays,
-    projectedWeeklyTotal,
     dailyBreakdown,
-    minutesByActivity7d: aggregateByActivity(weekEntries),
-    minutesByActivityAll: aggregateByActivity(entries),
+    minutesByActivity7d: aggregateByActivity(weekEntries, profile.weightKg),
+    minutesByActivityAll: aggregateByActivity(entries, profile.weightKg),
     intensityMix7d: computeIntensityMix(weekEntries),
   };
 }
@@ -335,13 +380,115 @@ export function computeStreaks(
   };
 }
 
+export function computePersonalRecords(
+  entries: ActivityEntry[],
+  profile: BodyProfile
+): PersonalRecords {
+  if (entries.length === 0) {
+    return {
+      longestSession: null,
+      highestEnergyDayMinutes: 0,
+      bestWeekMinutes: 0,
+      totalAllTimeMinutes: 0,
+      totalAllTimeCalories: 0,
+    };
+  }
+
+  let longestSession = entries[0];
+  let totalAllTimeMinutes = 0;
+  let totalAllTimeCalories = 0;
+  const dailyTotals = new Map<string, number>();
+
+  for (const entry of entries) {
+    if (entry.minutes > longestSession.minutes) longestSession = entry;
+    totalAllTimeMinutes += entry.minutes;
+    totalAllTimeCalories += estimateCalories(
+      entry.activity,
+      entry.minutes,
+      entry.intensity ?? 'Moderate',
+      profile.weightKg
+    );
+    dailyTotals.set(entry.date, (dailyTotals.get(entry.date) ?? 0) + entry.minutes);
+  }
+
+  const highestEnergyDayMinutes = Math.max(...Array.from(dailyTotals.values()), 0);
+
+  // Best rolling 7-day window across logged dates
+  const dates = Array.from(dailyTotals.keys()).sort();
+  let bestWeekMinutes = 0;
+  for (const endDate of dates) {
+    const startDate = addDaysISO(endDate, -6);
+    let sum = 0;
+    for (const [d, mins] of dailyTotals.entries()) {
+      if (d >= startDate && d <= endDate) sum += mins;
+    }
+    if (sum > bestWeekMinutes) bestWeekMinutes = sum;
+  }
+
+  return {
+    longestSession,
+    highestEnergyDayMinutes,
+    bestWeekMinutes,
+    totalAllTimeMinutes,
+    totalAllTimeCalories,
+  };
+}
+
+export function computeWeeklyChallenges(
+  entries: ActivityEntry[],
+  stats: WeeklyStats,
+  todayWellness: DailyWellnessLog,
+  goals: UserGoals,
+  todayISO: string = getTodayISO()
+): ChallengeItem[] {
+  const weekStartISO = addDaysISO(todayISO, -6);
+  const weekEntries = entries.filter((e) => e.date >= weekStartISO && e.date <= todayISO);
+  const vigorousMinutes = weekEntries
+    .filter((e) => (e.intensity ?? 'Moderate') === 'Vigorous')
+    .reduce((s, e) => s + e.minutes, 0);
+
+  return [
+    {
+      id: 'chg-5days',
+      title: '5-Day Study Break Streak',
+      description: 'Move on at least 5 separate days in the last 7 days',
+      current: Math.min(5, stats.activeDays),
+      target: 5,
+      unit: 'days',
+      completed: stats.activeDays >= 5,
+    },
+    {
+      id: 'chg-vigorous',
+      title: '60-Min High-Energy Push',
+      description: 'Log 60 minutes of vigorous sports, running, or workouts this week',
+      current: Math.min(60, vigorousMinutes),
+      target: 60,
+      unit: 'min',
+      completed: vigorousMinutes >= 60,
+    },
+    {
+      id: 'chg-water',
+      title: 'Daily Hydration Target',
+      description: `Drink ${goals.dailyWaterMl.toLocaleString()} ml of water today`,
+      current: Math.min(goals.dailyWaterMl, todayWellness.waterMl),
+      target: goals.dailyWaterMl,
+      unit: 'ml',
+      completed: todayWellness.waterMl >= goals.dailyWaterMl,
+    },
+  ];
+}
+
 export function generateSmartAlerts(
   entries: ActivityEntry[],
   stats: WeeklyStats,
   streaks: StreakStats,
-  goals: UserGoals
+  goals: UserGoals,
+  profile: BodyProfile,
+  todayISO: string = getTodayISO()
 ): SmartAlert[] {
   const alerts: SmartAlert[] = [];
+  const todayParsed = parseLocalISO(todayISO);
+  const isPlannedRestToday = todayParsed ? profile.restDays.includes(todayParsed.getDay()) : false;
 
   if (entries.length === 0 || streaks.daysSinceLastActivity === null) {
     alerts.push({
@@ -364,9 +511,10 @@ export function generateSmartAlerts(
     alerts.push({
       id: 'inactivity-nudge',
       severity: 'info',
-      title: 'Daily Check-In',
-      message:
-        streaks.daysSinceLastActivity === 1
+      title: isPlannedRestToday ? 'Planned Rest Day' : 'Daily Check-In',
+      message: isPlannedRestToday
+        ? 'Today is your scheduled recovery day—light stretching or walking is optional.'
+        : streaks.daysSinceLastActivity === 1
           ? 'No activity logged today yet — add a quick session to keep your streak alive.'
           : 'No activity logged for 2 days. Log a short session today to stay on track!',
       detail:
@@ -394,7 +542,7 @@ export function generateSmartAlerts(
       severity: stats.progressPercent >= 50 ? 'info' : 'warning',
       title: 'Weekly Goal Gap',
       message: `You’re ${stats.remainingMinutes} minutes short of this week’s goal.`,
-      detail: `${stats.totalMinutes} of ${goals.weeklyMinutes} active minutes logged in the last 7 days. Try a ${suggestedSession}-minute session today.`,
+      detail: `${stats.totalMinutes} of ${goals.weeklyMinutes} active minutes logged (${stats.totalCalories} kcal burned). Try a ${suggestedSession}-min session today.`,
     });
   } else {
     const surplus = stats.totalMinutes - goals.weeklyMinutes;
@@ -406,7 +554,7 @@ export function generateSmartAlerts(
         surplus > 0
           ? `Weekly goal reached! You logged ${stats.totalMinutes} minutes (${surplus} min above your ${goals.weeklyMinutes}-min target).`
           : `Weekly goal reached! You hit your ${goals.weeklyMinutes}-minute target for the last 7 days.`,
-      detail: 'Consistent movement boosts focus during classes and study.',
+      detail: `Estimated ${stats.totalCalories} kcal burned over the last 7 days.`,
     });
   }
 

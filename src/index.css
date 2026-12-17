@@ -9,11 +9,14 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    color-scheme: dark;
+    background-color: #000000;
     scroll-behavior: smooth;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    letter-spacing: 0.01em;
   }
 }
 

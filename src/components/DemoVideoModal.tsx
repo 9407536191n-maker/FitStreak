@@ -592,7 +592,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="demo-video-title"
@@ -600,13 +600,13 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
         if (e.target === e.currentTarget && !isRecording) onClose();
       }}
     >
-      <div className="w-full max-w-4xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+      <div className="w-full max-w-4xl bg-zinc-950 rounded-2xl border border-zinc-800 shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+        <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-4">
           <div>
-            <h2 id="demo-video-title" className="font-display text-lg font-bold text-slate-900">
+            <h2 id="demo-video-title" className="font-display text-lg font-bold text-white">
               3-Minute Explanation Video Studio
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-400">
               Exact 03:00 walkthrough covering problem, all 6 features, build details &amp; next steps
             </p>
           </div>
@@ -617,7 +617,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
               onClose();
             }}
             aria-label="Close video player"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -625,7 +625,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
 
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
           {/* HD Video Canvas */}
-          <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+          <div className="rounded-xl overflow-hidden border border-zinc-800 bg-black">
             <canvas
               ref={canvasRef}
               width={1280}
@@ -637,7 +637,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
           {/* Scrubber & Chapter Jump Buttons */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-medium text-slate-600 tabular-nums w-12">
+              <span className="font-mono text-xs font-medium text-zinc-300 tabular-nums w-12">
                 {formatMMSS(currentSec)}
               </span>
               <input
@@ -652,9 +652,9 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                   setCurrentSec(Number(e.target.value));
                 }}
                 aria-label="Seek video timeline"
-                className="flex-1 accent-emerald-600"
+                className="flex-1 accent-emerald-500"
               />
-              <span className="font-mono text-xs font-medium text-slate-500 tabular-nums w-12 text-right">
+              <span className="font-mono text-xs font-medium text-zinc-400 tabular-nums w-12 text-right">
                 03:00
               </span>
             </div>
@@ -671,8 +671,8 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                   }}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
                     activeChapter.id === chap.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
                   }`}
                 >
                   {formatMMSS(chap.startSec)} {chap.visualType === 'problem' ? 'Intro' : chap.visualType === 'audience' ? 'Who It Helps' : chap.visualType === 'features' ? '6 Features' : chap.visualType === 'architecture' ? 'Build' : 'Next'}
@@ -682,7 +682,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
           </div>
 
           {statusNote && (
-            <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+            <p className="text-xs font-medium text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-3 py-2">
               {statusNote}
             </p>
           )}
@@ -694,7 +694,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                 type="button"
                 onClick={togglePlay}
                 disabled={isRecording}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 disabled:opacity-50"
               >
                 {isPlaying ? (
                   <>
@@ -713,7 +713,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                 type="button"
                 onClick={handleRestart}
                 disabled={isRecording}
-                className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>Restart</span>
@@ -728,16 +728,16 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                   });
                 }}
                 aria-label={voiceEnabled ? 'Mute voiceover' : 'Enable voiceover'}
-                className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
               >
                 {voiceEnabled ? (
                   <>
-                    <Volume2 className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                    <Volume2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                     <span>Voice On</span>
                   </>
                 ) : (
                   <>
-                    <VolumeX className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                    <VolumeX className="w-4 h-4 text-zinc-500" aria-hidden="true" />
                     <span>Voice Off</span>
                   </>
                 )}
@@ -749,7 +749,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                 <button
                   type="button"
                   onClick={handleStartRecording}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-zinc-100 text-black text-sm font-semibold hover:bg-white"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Record &amp; Download (.webm)</span>
@@ -758,7 +758,7 @@ export function DemoVideoModal({ isOpen, onClose }: DemoVideoModalProps) {
                 <button
                   type="button"
                   onClick={handleStopRecording}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-500"
                 >
                   <Square className="w-4 h-4" aria-hidden="true" />
                   <span>Stop &amp; Save Video</span>

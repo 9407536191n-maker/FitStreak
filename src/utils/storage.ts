@@ -2,22 +2,39 @@ import {
   ACTIVITY_OPTIONS,
   ActivityEntry,
   ActivityType,
+  BodyProfile,
+  DailyWellnessLog,
   EnergyRating,
   IntensityLevel,
   UserGoals,
+  WorkoutRoutine,
 } from '../types/activity';
 import { addDaysISO, getTodayISO, isValidCalendarDate } from './dateUtils';
 
-const STORAGE_ENTRIES_KEY = 'fitstreak_entries_v1';
-const STORAGE_GOAL_KEY = 'fitstreak_weekly_goal_v1';
-const STORAGE_DAYS_GOAL_KEY = 'fitstreak_weekly_days_goal_v1';
-const STORAGE_INITIALIZED_KEY = 'fitstreak_initialized_v1';
-
 export const DEFAULT_WEEKLY_GOAL = 300;
 export const DEFAULT_WEEKLY_DAYS_GOAL = 5;
+export const DEFAULT_WATER_GOAL = 2500;
+export const DEFAULT_STEPS_GOAL = 8000;
+
+export const DEFAULT_GOALS: UserGoals = {
+  weeklyMinutes: DEFAULT_WEEKLY_GOAL,
+  weeklyDays: DEFAULT_WEEKLY_DAYS_GOAL,
+  dailyWaterMl: DEFAULT_WATER_GOAL,
+  dailySteps: DEFAULT_STEPS_GOAL,
+};
+
+export const DEFAULT_BODY_PROFILE: BodyProfile = {
+  weightKg: 60,
+  heightCm: 170,
+  restDays: [0], // Sunday default planned rest day
+};
 
 const VALID_TYPES = new Set<ActivityType>(ACTIVITY_OPTIONS.map((a) => a.type));
 const VALID_INTENSITIES = new Set<IntensityLevel>(['Light', 'Moderate', 'Vigorous']);
+
+function userKey(userId: string, suffix: string): string {
+  return `fitstreak_u_${userId}_${suffix}_v1`;
+}
 
 export function createSampleEntries(todayISO: string = getTodayISO()): ActivityEntry[] {
   const now = Date.now();
@@ -115,6 +132,35 @@ export function createSampleEntries(todayISO: string = getTodayISO()): ActivityE
   ];
 }
 
+export function createDefaultRoutines(): WorkoutRoutine[] {
+  return [
+    {
+      id: 'rtn-morning-reset',
+      name: 'Morning Desk Reset',
+      activity: 'Yoga',
+      minutes: 15,
+      intensity: 'Light',
+      stepsText: 'Cat-cow · Shoulder openers · Forward fold · Deep breathing',
+    },
+    {
+      id: 'rtn-study-hiit',
+      name: 'Between-Study Cardio Burst',
+      activity: 'Workout',
+      minutes: 20,
+      intensity: 'Vigorous',
+      stepsText: 'Jumping jacks · Bodyweight squats · Plank hold · High knees',
+    },
+    {
+      id: 'rtn-evening-walk',
+      name: 'Post-Tuition Sunset Walk',
+      activity: 'Walking',
+      minutes: 30,
+      intensity: 'Moderate',
+      stepsText: 'Brisk outdoor loop without phone screen',
+    },
+  ];
+}
+
 export function sanitizeEntry(raw: unknown): ActivityEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
@@ -146,15 +192,18 @@ export function sanitizeEntry(raw: unknown): ActivityEntry | null {
   };
 }
 
-export function loadStoredEntries(): ActivityEntry[] {
+export function loadStoredEntries(userId: string): ActivityEntry[] {
   try {
-    const initialized = localStorage.getItem(STORAGE_INITIALIZED_KEY);
-    const rawEntries = localStorage.getItem(STORAGE_ENTRIES_KEY);
+    const initKey = userKey(userId, 'initialized');
+    const entriesKey = userKey(userId, 'entries');
+    const initialized = localStorage.getItem(initKey);
+    const rawEntries = localStorage.getItem(entriesKey);
 
     if (!initialized && rawEntries === null) {
+      // Seed sample entries for Guest Demo or first-time accounts so dashboard is immediately rich
       const seeded = createSampleEntries();
-      localStorage.setItem(STORAGE_INITIALIZED_KEY, 'true');
-      localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(seeded));
+      localStorage.setItem(initKey, 'true');
+      localStorage.setItem(entriesKey, JSON.stringify(seeded));
       return seeded;
     }
 
@@ -163,50 +212,130 @@ export function loadStoredEntries(): ActivityEntry[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.map(sanitizeEntry).filter((item): item is ActivityEntry => item !== null);
   } catch {
-    return createSampleEntries();
+    return [];
   }
 }
 
-export function saveEntries(entries: ActivityEntry[]): void {
+export function saveEntries(userId: string, entries: ActivityEntry[]): void {
   try {
-    localStorage.setItem(STORAGE_INITIALIZED_KEY, 'true');
-    localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries));
+    localStorage.setItem(userKey(userId, 'initialized'), 'true');
+    localStorage.setItem(userKey(userId, 'entries'), JSON.stringify(entries));
   } catch {
     // Ignore storage quota errors
   }
 }
 
-export function loadStoredGoals(): UserGoals {
-  let weeklyMinutes = DEFAULT_WEEKLY_GOAL;
-  let weeklyDays = DEFAULT_WEEKLY_DAYS_GOAL;
-
+export function loadStoredGoals(userId: string): UserGoals {
   try {
-    const rawMins = localStorage.getItem(STORAGE_GOAL_KEY);
-    if (rawMins) {
-      const parsed = Number(rawMins);
-      if (Number.isFinite(parsed) && parsed >= 15 && parsed <= 10080) {
-        weeklyMinutes = Math.round(parsed);
-      }
-    }
+    const raw = localStorage.getItem(userKey(userId, 'goals'));
+    if (!raw) return DEFAULT_GOALS;
+    const parsed = JSON.parse(raw) as Partial<UserGoals>;
+    return {
+      weeklyMinutes:
+        typeof parsed.weeklyMinutes === 'number' && parsed.weeklyMinutes >= 15 && parsed.weeklyMinutes <= 10080
+          ? Math.round(parsed.weeklyMinutes)
+          : DEFAULT_WEEKLY_GOAL,
+      weeklyDays:
+        typeof parsed.weeklyDays === 'number' && parsed.weeklyDays >= 1 && parsed.weeklyDays <= 7
+          ? Math.round(parsed.weeklyDays)
+          : DEFAULT_WEEKLY_DAYS_GOAL,
+      dailyWaterMl:
+        typeof parsed.dailyWaterMl === 'number' && parsed.dailyWaterMl >= 500 && parsed.dailyWaterMl <= 8000
+          ? Math.round(parsed.dailyWaterMl)
+          : DEFAULT_WATER_GOAL,
+      dailySteps:
+        typeof parsed.dailySteps === 'number' && parsed.dailySteps >= 1000 && parsed.dailySteps <= 50000
+          ? Math.round(parsed.dailySteps)
+          : DEFAULT_STEPS_GOAL,
+    };
+  } catch {
+    return DEFAULT_GOALS;
+  }
+}
 
-    const rawDays = localStorage.getItem(STORAGE_DAYS_GOAL_KEY);
-    if (rawDays) {
-      const parsedDays = Number(rawDays);
-      if (Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 7) {
-        weeklyDays = parsedDays;
-      }
-    }
+export function saveGoals(userId: string, goals: UserGoals): void {
+  try {
+    localStorage.setItem(userKey(userId, 'goals'), JSON.stringify(goals));
   } catch {
     // Ignore storage errors
   }
-
-  return { weeklyMinutes, weeklyDays };
 }
 
-export function saveGoals(goals: UserGoals): void {
+export function loadBodyProfile(userId: string): BodyProfile {
   try {
-    localStorage.setItem(STORAGE_GOAL_KEY, String(goals.weeklyMinutes));
-    localStorage.setItem(STORAGE_DAYS_GOAL_KEY, String(goals.weeklyDays));
+    const raw = localStorage.getItem(userKey(userId, 'profile'));
+    if (!raw) return DEFAULT_BODY_PROFILE;
+    const parsed = JSON.parse(raw) as Partial<BodyProfile>;
+    return {
+      weightKg:
+        typeof parsed.weightKg === 'number' && parsed.weightKg >= 25 && parsed.weightKg <= 250
+          ? parsed.weightKg
+          : DEFAULT_BODY_PROFILE.weightKg,
+      heightCm:
+        typeof parsed.heightCm === 'number' && parsed.heightCm >= 100 && parsed.heightCm <= 240
+          ? parsed.heightCm
+          : DEFAULT_BODY_PROFILE.heightCm,
+      restDays: Array.isArray(parsed.restDays)
+        ? parsed.restDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        : DEFAULT_BODY_PROFILE.restDays,
+    };
+  } catch {
+    return DEFAULT_BODY_PROFILE;
+  }
+}
+
+export function saveBodyProfile(userId: string, profile: BodyProfile): void {
+  try {
+    localStorage.setItem(userKey(userId, 'profile'), JSON.stringify(profile));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadWellnessLogs(userId: string, todayISO: string = getTodayISO()): Record<string, DailyWellnessLog> {
+  try {
+    const raw = localStorage.getItem(userKey(userId, 'wellness'));
+    if (!raw) {
+      return {
+        [todayISO]: {
+          date: todayISO,
+          waterMl: 1250,
+          steps: 4200,
+          sleepHours: 7.5,
+          focusRating: 4,
+          completedStretches: ['eye-rest'],
+        },
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveWellnessLogs(userId: string, logs: Record<string, DailyWellnessLog>): void {
+  try {
+    localStorage.setItem(userKey(userId, 'wellness'), JSON.stringify(logs));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadWorkoutRoutines(userId: string): WorkoutRoutine[] {
+  try {
+    const raw = localStorage.getItem(userKey(userId, 'routines'));
+    if (!raw) return createDefaultRoutines();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : createDefaultRoutines();
+  } catch {
+    return createDefaultRoutines();
+  }
+}
+
+export function saveWorkoutRoutines(userId: string, routines: WorkoutRoutine[]): void {
+  try {
+    localStorage.setItem(userKey(userId, 'routines'), JSON.stringify(routines));
   } catch {
     // Ignore storage errors
   }
@@ -248,6 +377,10 @@ export function parseImportedBackup(jsonText: string): {
           goals = {
             weeklyMinutes: Math.round(mins),
             weeklyDays: Number.isInteger(days) && days >= 1 && days <= 7 ? days : DEFAULT_WEEKLY_DAYS_GOAL,
+            dailyWaterMl:
+              typeof rawGoals.dailyWaterMl === 'number' ? rawGoals.dailyWaterMl : DEFAULT_WATER_GOAL,
+            dailySteps:
+              typeof rawGoals.dailySteps === 'number' ? rawGoals.dailySteps : DEFAULT_STEPS_GOAL,
           };
         }
       }

@@ -15,21 +15,21 @@ export function SmartAlerts({ alerts, onQuickLog }: SmartAlertsProps) {
         {alerts.map((alert) => {
           const styleMap = {
             warning: {
-              wrapper: 'bg-amber-50/70 border-amber-200 text-slate-900',
-              iconWrap: 'text-amber-700',
-              label: 'text-amber-800',
+              wrapper: 'bg-amber-950/30 border-amber-500/35 text-zinc-100',
+              iconWrap: 'text-amber-400',
+              label: 'text-amber-300',
               Icon: AlertTriangle,
             },
             success: {
-              wrapper: 'bg-emerald-50/70 border-emerald-200 text-slate-900',
-              iconWrap: 'text-emerald-700',
-              label: 'text-emerald-800',
+              wrapper: 'bg-emerald-950/30 border-emerald-500/35 text-zinc-100',
+              iconWrap: 'text-emerald-400',
+              label: 'text-emerald-300',
               Icon: CheckCircle2,
             },
             info: {
-              wrapper: 'bg-white border-slate-200 text-slate-900',
-              iconWrap: 'text-slate-600',
-              label: 'text-slate-600',
+              wrapper: 'bg-zinc-950 border-zinc-800 text-zinc-100',
+              iconWrap: 'text-zinc-400',
+              label: 'text-zinc-400',
               Icon: Info,
             },
           }[alert.severity];
@@ -46,17 +46,17 @@ export function SmartAlerts({ alerts, onQuickLog }: SmartAlertsProps) {
                 <p className={`text-xs font-semibold tracking-tight ${styleMap.label}`}>
                   {alert.title}
                 </p>
-                <p className="mt-1 text-sm font-medium text-slate-900 leading-snug">
+                <p className="mt-1 text-sm font-medium text-white leading-snug">
                   {alert.message}
                 </p>
                 {alert.detail && (
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">{alert.detail}</p>
+                  <p className="mt-1 text-xs text-zinc-400 leading-relaxed">{alert.detail}</p>
                 )}
                 {alert.severity === 'warning' && onQuickLog && (
                   <button
                     type="button"
                     onClick={onQuickLog}
-                    className="mt-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
+                    className="mt-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
                   >
                     Log movement now
                   </button>

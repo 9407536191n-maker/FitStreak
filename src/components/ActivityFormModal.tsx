@@ -19,6 +19,8 @@ interface ActivityFormModalProps {
   presetDate?: string;
   presetActivity?: ActivityType;
   presetMinutes?: number;
+  presetIntensity?: IntensityLevel;
+  presetNote?: string;
   onClose: () => void;
   onSave: (values: Omit<ActivityEntry, 'id' | 'createdAt'>, existingId?: string) => void;
 }
@@ -74,6 +76,8 @@ export function ActivityFormModal({
   presetDate,
   presetActivity,
   presetMinutes,
+  presetIntensity,
+  presetNote,
   onClose,
   onSave,
 }: ActivityFormModalProps) {
@@ -104,12 +108,12 @@ export function ActivityFormModal({
         activity: presetActivity ?? 'Walking',
         minutes: presetMinutes ? String(presetMinutes) : '',
         energy: 4,
-        intensity: 'Moderate',
-        note: '',
+        intensity: presetIntensity ?? 'Moderate',
+        note: presetNote ?? '',
       });
     }
     setErrors({});
-  }, [isOpen, editingEntry, presetDate, presetActivity, presetMinutes]);
+  }, [isOpen, editingEntry, presetDate, presetActivity, presetMinutes, presetIntensity, presetNote]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -158,7 +162,7 @@ export function ActivityFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="activity-form-title"
@@ -166,34 +170,33 @@ export function ActivityFormModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-xl max-h-[92vh] overflow-y-auto">
-        <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-3" aria-hidden="true" />
+      <div className="w-full sm:max-w-lg bg-zinc-950 rounded-t-2xl sm:rounded-2xl border border-zinc-800 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div className="sm:hidden w-10 h-1 bg-zinc-700 rounded-full mx-auto mt-3" aria-hidden="true" />
 
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-4">
           <div>
-            <h2 id="activity-form-title" className="font-display text-lg font-bold text-slate-900">
+            <h2 id="activity-form-title" className="font-display text-lg font-bold text-white">
               {editingEntry ? 'Edit Activity' : 'Log Physical Activity'}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Saved locally in your browser
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Saved privately to your account in this browser
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close form"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="p-5 space-y-5">
-          {/* Quick Student Templates (Add mode only) */}
           {!editingEntry && (
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-2">
-                <Zap className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-400 mb-2">
+                <Zap className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                 <span>Quick Fill Templates</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -202,7 +205,7 @@ export function ActivityFormModal({
                     key={tpl.label}
                     type="button"
                     onClick={() => applyTemplate(tpl)}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-left text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-900 transition-colors"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-zinc-800 bg-black text-left text-xs font-medium text-zinc-300 hover:bg-emerald-950/40 hover:border-emerald-500/40 hover:text-emerald-200 transition-colors"
                   >
                     {tpl.label}
                   </button>
@@ -211,9 +214,8 @@ export function ActivityFormModal({
             </div>
           )}
 
-          {/* Date Field */}
           <div>
-            <label htmlFor="entry-date" className="block text-sm font-medium text-slate-800">
+            <label htmlFor="entry-date" className="block text-sm font-medium text-zinc-200">
               Date
             </label>
             <input
@@ -225,22 +227,21 @@ export function ActivityFormModal({
                 if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
               }}
               aria-invalid={Boolean(errors.date)}
-              className={`mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 ${
+              className={`mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border bg-black text-sm text-white tabular-nums focus:outline-none focus:ring-2 ${
                 errors.date
-                  ? 'border-red-500 focus:border-red-600 focus:ring-red-500/20'
-                  : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20'
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
+                  : 'border-zinc-800 focus:border-emerald-500 focus:ring-emerald-500/20'
               }`}
             />
             {errors.date && (
-              <p className="mt-1.5 text-xs text-red-600" role="alert">
+              <p className="mt-1.5 text-xs text-rose-400" role="alert">
                 {errors.date}
               </p>
             )}
           </div>
 
-          {/* Activity Category Field */}
           <div>
-            <span className="block text-sm font-medium text-slate-800">Activity</span>
+            <span className="block text-sm font-medium text-zinc-200">Activity</span>
             <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
               {ACTIVITY_OPTIONS.map((opt) => {
                 const isSelected = values.activity === opt.type;
@@ -253,10 +254,10 @@ export function ActivityFormModal({
                       if (errors.activity) setErrors((prev) => ({ ...prev, activity: undefined }));
                     }}
                     aria-pressed={isSelected}
-                    className={`min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    className={`min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
+                        : 'border-zinc-800 bg-black text-zinc-300 hover:bg-zinc-900'
                     }`}
                   >
                     <span
@@ -270,16 +271,15 @@ export function ActivityFormModal({
               })}
             </div>
             {errors.activity && (
-              <p className="mt-1.5 text-xs text-red-600" role="alert">
+              <p className="mt-1.5 text-xs text-rose-400" role="alert">
                 {errors.activity}
               </p>
             )}
           </div>
 
-          {/* Minutes Field */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="entry-minutes" className="block text-sm font-medium text-slate-800">
+              <label htmlFor="entry-minutes" className="block text-sm font-medium text-zinc-200">
                 Active Minutes
               </label>
               <div className="flex items-center gap-1.5">
@@ -293,8 +293,8 @@ export function ActivityFormModal({
                     }}
                     className={`px-2.5 py-1 rounded-md text-xs font-mono font-medium transition-colors ${
                       values.minutes === String(preset)
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800'
                     }`}
                   >
                     {preset}m
@@ -315,22 +315,21 @@ export function ActivityFormModal({
                 if (errors.minutes) setErrors((prev) => ({ ...prev, minutes: undefined }));
               }}
               aria-invalid={Boolean(errors.minutes)}
-              className={`mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border bg-black text-sm font-mono tabular-nums text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 ${
                 errors.minutes
-                  ? 'border-red-500 focus:border-red-600 focus:ring-red-500/20'
-                  : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20'
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
+                  : 'border-zinc-800 focus:border-emerald-500 focus:ring-emerald-500/20'
               }`}
             />
             {errors.minutes && (
-              <p className="mt-1.5 text-xs text-red-600" role="alert">
+              <p className="mt-1.5 text-xs text-rose-400" role="alert">
                 {errors.minutes}
               </p>
             )}
           </div>
 
-          {/* Intensity Selector */}
           <div>
-            <span className="block text-sm font-medium text-slate-800">Effort Intensity</span>
+            <span className="block text-sm font-medium text-zinc-200">Effort Intensity</span>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {INTENSITY_OPTIONS.map((opt) => {
                 const isSelected = values.intensity === opt.level;
@@ -340,23 +339,22 @@ export function ActivityFormModal({
                     type="button"
                     onClick={() => setValues((prev) => ({ ...prev, intensity: opt.level }))}
                     aria-pressed={isSelected}
-                    className={`min-h-[44px] px-2.5 py-2 rounded-lg border text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    className={`min-h-[44px] px-2.5 py-2 rounded-lg border text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
+                        : 'border-zinc-800 bg-black text-zinc-300 hover:bg-zinc-900'
                     }`}
                   >
                     <span className="block text-xs font-semibold">{opt.label}</span>
-                    <span className="block text-[10px] text-slate-500 truncate">{opt.hint}</span>
+                    <span className="block text-[10px] text-zinc-500 truncate">{opt.hint}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Energy After Field */}
           <div>
-            <span className="block text-sm font-medium text-slate-800">
+            <span className="block text-sm font-medium text-zinc-200">
               Energy After (1 to 5)
             </span>
             <div className="mt-1.5 grid grid-cols-5 gap-2">
@@ -371,14 +369,14 @@ export function ActivityFormModal({
                       if (errors.energy) setErrors((prev) => ({ ...prev, energy: undefined }));
                     }}
                     aria-pressed={isSelected}
-                    className={`min-h-[48px] px-1.5 py-2 rounded-lg border flex flex-col items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    className={`min-h-[48px] px-1.5 py-2 rounded-lg border flex flex-col items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
+                        : 'border-zinc-800 bg-black text-zinc-300 hover:bg-zinc-900'
                     }`}
                   >
                     <span className="font-mono text-sm font-semibold tabular-nums">{level}</span>
-                    <span className="text-[10px] text-slate-500 truncate max-w-full">
+                    <span className="text-[10px] text-zinc-500 truncate max-w-full">
                       {ENERGY_LABELS[level]}
                     </span>
                   </button>
@@ -386,16 +384,15 @@ export function ActivityFormModal({
               })}
             </div>
             {errors.energy && (
-              <p className="mt-1.5 text-xs text-red-600" role="alert">
+              <p className="mt-1.5 text-xs text-rose-400" role="alert">
                 {errors.energy}
               </p>
             )}
           </div>
 
-          {/* Optional Note Field */}
           <div>
-            <label htmlFor="entry-note" className="block text-sm font-medium text-slate-800">
-              Note <span className="text-slate-400 font-normal">(optional)</span>
+            <label htmlFor="entry-note" className="block text-sm font-medium text-zinc-200">
+              Note <span className="text-zinc-500 font-normal">(optional)</span>
             </label>
             <input
               id="entry-note"
@@ -407,27 +404,26 @@ export function ActivityFormModal({
                 setValues((prev) => ({ ...prev, note: e.target.value }));
                 if (errors.note) setErrors((prev) => ({ ...prev, note: undefined }));
               }}
-              className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+              className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-zinc-800 bg-black text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             />
             {errors.note && (
-              <p className="mt-1.5 text-xs text-red-600" role="alert">
+              <p className="mt-1.5 text-xs text-rose-400" role="alert">
                 {errors.note}
               </p>
             )}
           </div>
 
-          {/* Footer Buttons */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-zinc-800">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-[44px] px-4 py-2 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[44px] px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 active:scale-[0.98] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+              className="min-h-[44px] px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 active:scale-[0.98] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {editingEntry ? 'Save Changes' : 'Save Entry'}
             </button>
