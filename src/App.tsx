@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityFormModal } from './components/ActivityFormModal';
 import { DashboardOverview } from './components/DashboardOverview';
+import { DemoVideoModal } from './components/DemoVideoModal';
 import { AppView, Header } from './components/Header';
 import { HistorySection } from './components/HistorySection';
 import { MilestonesPanel } from './components/MilestonesPanel';
@@ -32,6 +33,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('dashboard');
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDemoVideoOpen, setIsDemoVideoOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<ActivityEntry | null>(null);
   const [presetDate, setPresetDate] = useState<string | undefined>(undefined);
   const [presetActivity, setPresetActivity] = useState<ActivityType | undefined>(undefined);
@@ -260,7 +262,15 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-5 px-4 sm:px-6 text-center text-xs text-slate-500">
-        FitStreak · Student Activity Tracker · Saved locally in your browser with no sign-up required
+        <span>FitStreak · Student Activity Tracker · Saved locally in your browser with no sign-up required</span>
+        <span className="mx-2 text-slate-300" aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={() => setIsDemoVideoOpen(true)}
+          className="font-medium text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+        >
+          3-Min Demo Video
+        </button>
       </footer>
 
       <MobileTabBar activeView={activeView} onChangeView={setActiveView} />
@@ -273,6 +283,11 @@ export default function App() {
         presetMinutes={presetMinutes}
         onClose={() => setIsFormOpen(false)}
         onSave={handleSaveEntry}
+      />
+
+      <DemoVideoModal
+        isOpen={isDemoVideoOpen}
+        onClose={() => setIsDemoVideoOpen(false)}
       />
     </div>
   );
